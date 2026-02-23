@@ -1,0 +1,137 @@
+import React, { ReactNode } from "react";
+import { StyleSheet, Pressable, ViewStyle, StyleProp, View, TextStyle } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  WithSpringConfig,
+} from "react-native-reanimated";
+
+import { ThemedText } from "@/components/ThemedText";
+import { useTheme } from "@/hooks/useTheme";
+import { BorderRadius, Spacing } from "@/constants/theme";
+
+interface ButtonProps {
+  onPress?: () => void;
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  disabled?: boolean;
+  variant?: "primary" | "secondary" | "tertiary";
+}
+
+const springConfig: WithSpringConfig = {
+  damping: 15,
+  mass: 0.3,
+  stiffness: 150,
+  overshootClamping: true,
+  energyThreshold: 0.001,
+};
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+export function Button({
+  onPress,
+  children,
+  style,
+  disabled = false,
+  variant = "primary",
+}: ButtonProps) {
+  const { theme } = useTheme();
+  const scale = useSharedValue(1);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+
+  const handlePressIn = () => {
+    if (!disabled) {
+      scale.value = withSpring(0.98, springConfig);
+    }
+  };
+
+  const handlePressOut = () => {
+    if (!disabled) {
+      scale.value = withSpring(1, springConfig);
+    }
+  };
+
+  const getButtonStyle = (): ViewStyle => {
+    switch (variant) {
+      case "primary":
+        return {
+          backgroundColor: theme.primary,
+        };
+      case "secondary":
+        return {
+          backgroundColor: theme.backgroundSecondary,
+          borderWidth: 1,
+          borderColor: theme.border,
+        };
+      case "tertiary":
+        return {
+          backgroundColor: "transparent",
+        };
+      default:
+        return {
+          backgroundColor: theme.primary,
+        };
+    }
+  };
+
+  const getTextStyle = (): TextStyle => {
+    switch (variant) {
+      case "primary":
+        return { color: theme.buttonText };
+      case "secondary":
+        return { color: theme.text };
+      case "tertiary":
+        return { color: theme.primary };
+      default:
+        return { color: theme.buttonText };
+    }
+  };
+
+  return (
+    <AnimatedPressable
+      onPress={disabled ? undefined : onPress}
+      onPressIn={handlePressIn}
+      onPressOut={handlePressOut}
+      disabled={disabled}
+      style={[
+        styles.button,
+        getButtonStyle(),
+        variant === "secondary" && styles.secondaryButton,
+        variant === "tertiary" && styles.tertiaryButton,
+        { opacity: disabled ? 0.5 : 1 },
+        style,
+        animatedStyle,
+      ]}
+    >
+      <ThemedText
+        type="body"
+        style={[styles.buttonText, getTextStyle()]}
+      >
+        {children}
+      </ThemedText>
+    </AnimatedPressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  button: {
+    height: Spacing.buttonHeight,
+    borderRadius: BorderRadius.md,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  secondaryButton: {
+    height: Spacing.buttonHeightSmall,
+  },
+  tertiaryButton: {
+    height: "auto",
+    paddingVertical: Spacing.sm,
+  },
+  buttonText: {
+    fontWeight: "600",
+  },
+});
